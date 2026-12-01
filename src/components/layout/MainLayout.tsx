@@ -1,59 +1,52 @@
 import { type ReactNode, useEffect } from 'react';
+import type Lenis from 'lenis';
 import { Navbar } from '../ui/Navbar';
+import { Footer } from './Footer';
+import { hasFinePointer, prefersReducedMotion } from '../../lib/media';
+import { setLenis } from '../../lib/scroll';
 
 interface MainLayoutProps {
   children: ReactNode;
 }
 
-export const MainLayout = ({ children }: MainLayoutProps) => {
+const useSmoothScroll = () => {
   useEffect(() => {
-    // Lazy load Lenis for better initial load performance
-    let lenis: any = null;
-    let rafId: number | null = null;
+    // Smooth wheel scrolling only makes sense for mouse users; touch devices scroll natively.
+    if (!hasFinePointer() || prefersReducedMotion()) return;
 
-    const initLenis = async () => {
-      // Only load on non-mobile devices for better performance
-      if (typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches) {
-        const LenisModule = await import('lenis');
-        const Lenis = LenisModule.default;
-        
-        lenis = new Lenis({
-          duration: 1.2,
-          easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-          orientation: 'vertical',
-          gestureOrientation: 'vertical',
-          smoothWheel: true,
-        });
+    let lenis: Lenis | null = null;
+    let cancelled = false;
 
-        function raf(time: number) {
-          lenis.raf(time);
-          rafId = requestAnimationFrame(raf);
-        }
-
-        rafId = requestAnimationFrame(raf);
-      }
-    };
-
-    initLenis();
+    import('lenis').then(({ default: LenisCtor }) => {
+      if (cancelled) return;
+      lenis = new LenisCtor({
+        duration: 1.2,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        autoRaf: true,
+      });
+      setLenis(lenis);
+    });
 
     return () => {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-      }
-      if (lenis) {
-        lenis.destroy();
-      }
+      cancelled = true;
+      setLenis(null);
+      lenis?.destroy();
     };
   }, []);
+};
+
+export const MainLayout = ({ children }: MainLayoutProps) => {
+  useSmoothScroll();
 
   return (
     <div className="relative min-h-screen bg-[#F5E6D3] text-gray-900 overflow-x-hidden">
-      {/* Content */}
       <div className="relative z-10">
         <Navbar />
         <main className="w-full">
           {children}
         </main>
+        <Footer />
       </div>
     </div>
   );

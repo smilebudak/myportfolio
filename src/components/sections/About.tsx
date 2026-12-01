@@ -1,7 +1,13 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect } from 'react';
 import { resumeData } from '../../data/resume';
 import { Rocket, Server, Brain, GraduationCap, Layers, Cpu, Code2, BookOpen } from 'lucide-react';
-import { useLanguage } from '../../contexts/LanguageContext';
+import { useLanguage } from '../../hooks/useLanguage';
+import { useGsap } from '../../hooks/useGsap';
+import { ScrambleText } from '../ui/ScrambleText';
+import { prefersReducedMotion } from '../../lib/media';
+
+const USER_COUNT_TARGET = 1000;
+const USER_COUNT_DURATION_MS = 2000;
 
 const statCards = [
   { 
@@ -48,113 +54,63 @@ export const About = () => {
   const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const productionCardRef = useRef<HTMLDivElement>(null);
-  const [matterText, setMatterText] = useState('matter');
-  const [userCount, setUserCount] = useState(0);
-  const [hasCounted, setHasCounted] = useState(false);
-
-  const scrambleText = (finalText: string) => {
-    let iterations = 0;
-    const interval = setInterval(() => {
-      setMatterText(
-        finalText
-          .split("")
-          .map((_letter, index) => {
-            if (index < iterations) {
-              return finalText[index];
-            }
-            return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 26)];
-          })
-          .join("")
-      );
-
-      if (iterations >= finalText.length) {
-        clearInterval(interval);
-      }
-
-      iterations += 1 / 3;
-    }, 30);
-  };
+  const userCountRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    // Initial scramble
-    const matterText = t('about.matter');
-    setMatterText(matterText);
-    scrambleText(matterText);
-  }, [t]);
+    const card = productionCardRef.current;
+    const el = userCountRef.current;
+    if (!card || !el) return;
 
-  useEffect(() => {
-    // Counter animation for user count - starts when card is visible
-    if (!productionCardRef.current || hasCounted) return;
+    const render = (value: number) => {
+      el.textContent = '+' + value.toLocaleString();
+    };
+
+    if (prefersReducedMotion()) {
+      render(USER_COUNT_TARGET);
+      return;
+    }
+
+    let frame: number | null = null;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && !hasCounted) {
-            setHasCounted(true);
-            
-            const duration = 2000; // 2 seconds
-            const steps = 60;
-            const increment = 1000 / steps;
-            const stepDuration = duration / steps;
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
 
-            let current = 0;
-            const timer = setInterval(() => {
-              current += increment;
-              if (current >= 1000) {
-                setUserCount(1000);
-                clearInterval(timer);
-              } else {
-                setUserCount(Math.floor(current));
-              }
-            }, stepDuration);
-          }
-        });
+        let start: number | null = null;
+        const tick = (now: number) => {
+          start ??= now;
+          const progress = Math.min((now - start) / USER_COUNT_DURATION_MS, 1);
+          render(Math.floor(progress * USER_COUNT_TARGET));
+          frame = progress < 1 ? requestAnimationFrame(tick) : null;
+        };
+        frame = requestAnimationFrame(tick);
       },
       { threshold: 0.3 }
     );
 
-    observer.observe(productionCardRef.current);
-
-    return () => observer.disconnect();
-  }, [hasCounted]);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-      if (reduceMotion || coarsePointer) return;
-    }
-
-    type GsapContext = { revert: () => void };
-    let ctx: GsapContext | null = null;
-    let cancelled = false;
-
-    (async () => {
-      const gsap = (await import('gsap')).default;
-      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
-      if (cancelled) return;
-
-      gsap.registerPlugin(ScrollTrigger);
-      ctx = gsap.context(() => {
-        gsap.from(".about-fade", {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 75%",
-          },
-          y: 60,
-          opacity: 0,
-          duration: 1,
-          stagger: 0.12,
-          ease: "power3.out"
-        });
-      }, containerRef);
-    })();
+    observer.observe(card);
 
     return () => {
-      cancelled = true;
-      ctx?.revert();
+      observer.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
     };
   }, []);
+
+  useGsap(containerRef, ({ gsap }) => {
+    gsap.from(".about-fade", {
+      scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 75%",
+        once: true,
+      },
+      y: 60,
+      opacity: 0,
+      duration: 1,
+      stagger: 0.12,
+      ease: "power3.out"
+    });
+  });
 
   return (
     <section id="about" ref={containerRef} className="relative">
@@ -167,12 +123,7 @@ export const About = () => {
           </p>
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-6 sm:mb-8 leading-tight">
             {t('about.heading')}{' '}
-            <span 
-              className="text-gray-900 min-w-[6ch] inline-block cursor-default"
-              onMouseEnter={() => scrambleText(t('about.matter'))}
-            >
-              {matterText}
-            </span>
+            <ScrambleText text={t('about.matter')} className="text-gray-900 min-w-[6ch] inline-block cursor-default" />
           </h2>
           <p className="text-base sm:text-lg lg:text-xl text-gray-700 leading-relaxed">
             {t('about.summary')}
@@ -195,7 +146,7 @@ export const About = () => {
                 </div>
                 {item.titleKey === "about.stat1.title" && (
                   <div className="text-right">
-                    <span className="text-xl sm:text-2xl font-bold text-gray-900">+{userCount.toLocaleString()}</span>
+                    <span ref={userCountRef} className="text-xl sm:text-2xl font-bold text-gray-900">+0</span>
                     <p className="text-[10px] sm:text-xs text-gray-600 mt-0.5">{t('about.users')}</p>
                   </div>
                 )}
@@ -210,20 +161,19 @@ export const About = () => {
 
         {/* Feature Grid - 4 Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
-          {featureCards.map((item, index) => (
+          {featureCards.map((item) => (
             <div 
               key={item.titleKey}
               className="about-fade p-5 sm:p-6 lg:p-8 rounded-xl sm:rounded-2xl group border border-gray-300 bg-white/80 hover:border-gray-400 transition-colors"
-              style={{ animationDelay: `${index * 0.1}s` }}
             >
               <div className="flex items-start gap-3 sm:gap-4 lg:gap-5">
                 <div 
-                  className="p-3 sm:p-4 rounded-lg sm:rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 bg-gray-100 border border-gray-300"
+                  className="p-3 sm:p-4 rounded-lg sm:rounded-xl shrink-0 transition-transform duration-300 group-hover:scale-110 bg-gray-100 border border-gray-300"
                 >
                   <item.icon className="w-5 h-5 sm:w-6 sm:h-6 text-gray-900" />
                 </div>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3 group-hover:text-gray-800 transition-all duration-300">
+                  <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3 group-hover:text-gray-800 transition-colors duration-300">
                     {t(item.titleKey)}
                   </h3>
                   <p className="text-sm sm:text-base text-gray-700 leading-relaxed">

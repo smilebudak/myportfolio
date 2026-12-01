@@ -1,74 +1,54 @@
-import { useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import { resumeData } from '../../data/resume';
 import { Briefcase, Calendar } from 'lucide-react';
-import { useLanguage } from '../../contexts/LanguageContext';
+import { useLanguage } from '../../hooks/useLanguage';
+import { useGsap } from '../../hooks/useGsap';
 
 export const Experience = () => {
   const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-      if (reduceMotion || coarsePointer) return;
-    }
+  useGsap(containerRef, ({ gsap }) => {
+    gsap.from(".exp-header", {
+      scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 75%",
+        once: true,
+      },
+      y: 40,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power3.out"
+    });
 
-    type GsapContext = { revert: () => void };
-    let ctx: GsapContext | null = null;
-    let cancelled = false;
+    gsap.from(".exp-card", {
+      scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 65%",
+        once: true,
+      },
+      y: 60,
+      opacity: 0,
+      duration: 1,
+      stagger: 0.2,
+      ease: "power3.out"
+    });
 
-    (async () => {
-      const gsap = (await import('gsap')).default;
-      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
-      if (cancelled) return;
-
-      gsap.registerPlugin(ScrollTrigger);
-      ctx = gsap.context(() => {
-        gsap.from(".exp-header", {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 75%",
-          },
-          y: 40,
-          opacity: 0,
-          duration: 0.8,
-          ease: "power3.out"
-        });
-
-        gsap.from(".exp-card", {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 65%",
-          },
-          y: 60,
-          opacity: 0,
-          duration: 1,
-          stagger: 0.2,
-          ease: "power3.out"
-        });
-
-        gsap.from(".timeline-line", {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 70%",
-          },
-          scaleY: 0,
-          transformOrigin: "top",
-          duration: 1.5,
-          ease: "power3.out"
-        });
-      }, containerRef);
-    })();
-
-    return () => {
-      cancelled = true;
-      ctx?.revert();
-    };
-  }, []);
+    gsap.from(".timeline-line", {
+      scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 70%",
+        once: true,
+      },
+      scaleY: 0,
+      transformOrigin: "top",
+      duration: 1.5,
+      ease: "power3.out"
+    });
+  });
 
   return (
-    <section ref={containerRef} className="relative">
+    <section id="experience" ref={containerRef} className="relative">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-12">
         
         {/* Section Header */}
@@ -142,7 +122,7 @@ export const Experience = () => {
 
                     {/* Status Badge */}
                     <span className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-gray-800 text-white text-[10px] sm:text-xs font-medium">
-                      <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-white animate-pulse" />
+                      <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-white animate-pulse motion-reduce:animate-none" />
                       {t('experience.currentPosition')}
                     </span>
 

@@ -1,7 +1,9 @@
-import { useMemo, useRef, useEffect, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { resumeData } from '../../data/resume';
 import type { Skill } from '../../types';
-import { useLanguage } from '../../contexts/LanguageContext';
+import { useLanguage } from '../../hooks/useLanguage';
+import { useGsap } from '../../hooks/useGsap';
+import { ScrambleText } from '../ui/ScrambleText';
 import { 
   type LucideIcon, 
   Code2, 
@@ -31,70 +33,37 @@ const categoryConfig: Record<string, { icon: LucideIcon; color: string; label: s
 };
 
 // Technology icon mapping
-const getTechIcon = (name: string): LucideIcon | null => {
-  const iconMap: Record<string, LucideIcon> = {
-    'Go': Code,
-    'Python': Code,
-    'JavaScript': Code,
-    'TypeScript': Code,
-    'SQL': Database,
-    'React': Sparkles,
-    'Next.js': Layers,
-    'Tailwind CSS': FileCode,
-    'Flutter': Package,
-    'PostgreSQL': Database,
-    'Redis': Database,
-    'AWS (S3, IAM)': Cloud,
-    'Docker': Package,
-    'Git': GitBranch,
-    'Git/GitHub': GitBranch,
-    'Role-Based Access Control': Users,
-    'Scalable Architectures': Brain,
-    'Postman': Settings,
-    'REST APIs': Webhook,
-    'WebSockets': Network,
-    'JWT Authentication': Lock,
-    'System Design': Brain,
-    'AI Integration': Brain
-  };
-  
-  return iconMap[name] || null;
+const techIconMap: Record<string, LucideIcon> = {
+  'Go': Code,
+  'Python': Code,
+  'JavaScript': Code,
+  'TypeScript': Code,
+  'SQL': Database,
+  'React': Sparkles,
+  'Next.js': Layers,
+  'Tailwind CSS': FileCode,
+  'Flutter': Package,
+  'PostgreSQL': Database,
+  'Redis': Database,
+  'AWS (S3, IAM)': Cloud,
+  'Docker': Package,
+  'Git': GitBranch,
+  'Git/GitHub': GitBranch,
+  'Role-Based Access Control': Users,
+  'Scalable Architectures': Brain,
+  'Postman': Settings,
+  'REST APIs': Webhook,
+  'WebSockets': Network,
+  'JWT Authentication': Lock,
+  'System Design': Brain,
+  'AI Integration': Brain
 };
+
+const getTechIcon = (name: string): LucideIcon | null => techIconMap[name] || null;
 
 export const Skills = () => {
   const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [useText, setUseText] = useState('use');
-
-  const scrambleText = (finalText: string) => {
-    let iterations = 0;
-    const interval = setInterval(() => {
-      setUseText(
-        finalText
-          .split("")
-          .map((_letter, index) => {
-            if (index < iterations) {
-              return finalText[index];
-            }
-            return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 26)];
-          })
-          .join("")
-      );
-
-      if (iterations >= finalText.length) {
-        clearInterval(interval);
-      }
-
-      iterations += 1 / 3;
-    }, 30);
-  };
-
-  useEffect(() => {
-    // Initial scramble
-    const useText = t('skills.use');
-    setUseText(useText);
-    scrambleText(useText);
-  }, [t]);
 
   const categories = useMemo(() => {
     const cats: Record<string, Skill[]> = {};
@@ -105,54 +74,32 @@ export const Skills = () => {
     return cats;
   }, []);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-      if (reduceMotion || coarsePointer) return;
-    }
+  useGsap(containerRef, ({ gsap }) => {
+    gsap.from(".skill-header", {
+      scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 80%",
+        once: true,
+      },
+      y: 30,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power3.out"
+    });
 
-    type GsapContext = { revert: () => void };
-    let ctx: GsapContext | null = null;
-    let cancelled = false;
-
-    (async () => {
-      const gsap = (await import('gsap')).default;
-      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
-      if (cancelled) return;
-
-      gsap.registerPlugin(ScrollTrigger);
-      ctx = gsap.context(() => {
-        gsap.from(".skill-header", {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 80%",
-          },
-          y: 30,
-          opacity: 0,
-          duration: 0.8,
-          ease: "power3.out"
-        });
-
-        gsap.from(".tech-group", {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 70%",
-          },
-          y: 40,
-          opacity: 0,
-          duration: 0.8,
-          stagger: 0.1,
-          ease: "power3.out"
-        });
-      }, containerRef);
-    })();
-
-    return () => {
-      cancelled = true;
-      ctx?.revert();
-    };
-  }, []);
+    gsap.from(".tech-group", {
+      scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 70%",
+        once: true,
+      },
+      y: 40,
+      opacity: 0,
+      duration: 0.8,
+      stagger: 0.1,
+      ease: "power3.out"
+    });
+  });
 
   return (
     <section id="skills" ref={containerRef} className="relative">
@@ -165,12 +112,7 @@ export const Skills = () => {
           </p>
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-4 sm:mb-6">
             {t('skills.heading')}{' '}
-            <span 
-              className="text-gray-900 min-w-[3ch] inline-block cursor-default"
-              onMouseEnter={() => scrambleText(t('skills.use'))}
-            >
-              {useText}
-            </span>
+            <ScrambleText text={t('skills.use')} className="text-gray-900 min-w-[3ch] inline-block cursor-default" />
           </h2>
           <p className="text-base sm:text-lg lg:text-xl text-gray-700 leading-relaxed">
             {t('skills.description')}
@@ -198,7 +140,7 @@ export const Skills = () => {
                     return (
                       <div 
                         key={skill.name}
-                        className="group flex items-center justify-between p-3 sm:p-4 rounded-lg sm:rounded-xl bg-gray-100/50 hover:bg-gray-100 border border-gray-300 hover:border-gray-400 transition-all duration-300"
+                        className="group flex items-center justify-between p-3 sm:p-4 rounded-lg sm:rounded-xl bg-gray-100/50 hover:bg-gray-100 border border-gray-300 hover:border-gray-400 transition-colors duration-300"
                       >
                         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                           {TechIcon && (

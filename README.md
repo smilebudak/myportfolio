@@ -5,14 +5,12 @@ Modern and interactive portfolio website showcasing my projects, skills, and exp
 ## 🚀 Features
 
 - **Modern & Responsive Design**: Perfect appearance on all devices
-- **3D Interactive Elements**: Visual effects created with Three.js and React Three Fiber
 - **Smooth Animations**: Fluid transitions with GSAP and Lenis
 - **Project Showcase**: Project display with detailed descriptions
 - **Skills Visualization**: Categorized skill levels
 - **Contact Form**: Working contact form with Formspree integration
 - **Multi-language Support**: English and Turkish language support
 - **Custom Cursor**: Custom cursor effect on desktop devices
-- **Dark Theme**: Modern dark theme design
 
 ## 🛠️ Tech Stack
 
@@ -25,11 +23,8 @@ Modern and interactive portfolio website showcasing my projects, skills, and exp
 - **Tailwind CSS 4** - Utility-first CSS framework
 - **Lucide React** - Modern icon library
 
-### 3D & Animations
-- **Three.js** - 3D graphics library
-- **React Three Fiber** - React renderer for Three.js
-- **@react-three/drei** - Useful helpers for R3F
-- **GSAP** - Animation library
+### Animations
+- **GSAP** - Animation library (lazy-loaded, shared via `src/lib/gsap.ts`)
 - **Lenis** - Smooth scroll library
 
 ### Other
@@ -78,6 +73,20 @@ All personal information is stored in `src/data/resume.ts`. You can add your own
 - **Work Experience**: Role, company, period, descriptions
 - **Projects**: Title, description, technologies, links
 - **Skills**: Skill name, level, category
+- **Resume link**: `personal.resumeUrl` (used by the "Resume" button in the hero)
+
+UI text lives in `src/i18n/en.ts` and `src/i18n/tr.ts`. Both files must contain the same keys (TypeScript enforces this).
+
+### Profile photo
+
+The hero uses `public/images/ismail-320.webp` and `public/images/ismail-640.webp`. To replace the photo, crop a square from the original and regenerate both sizes, e.g. (`-crop x y width height`):
+
+```bash
+cwebp -q 82 -crop 130 320 520 520 -resize 640 640 photo.jpg -o public/images/ismail-640.webp
+cwebp -q 82 -crop 130 320 520 520 -resize 320 320 photo.jpg -o public/images/ismail-320.webp
+```
+
+Avoid committing full-resolution originals to `public/`: everything in that folder is served as-is.
 
 ### Formspree Endpoint
 
@@ -112,16 +121,17 @@ npm run lint
 ismail-portfolio/
 ├── src/
 │   ├── components/
-│   │   ├── 3d/              # 3D components
-│   │   ├── effects/         # Visual effects
-│   │   ├── layout/          # Layout components
-│   │   ├── sections/        # Page sections
-│   │   └── ui/              # UI components
-│   ├── contexts/            # React contexts
-│   ├── data/                # Data files
+│   │   ├── layout/          # MainLayout (navbar + smooth scroll), Footer
+│   │   ├── sections/        # Page sections (Hero, About, Skills, Projects, Experience, Contact)
+│   │   └── ui/              # Navbar, CustomCursor, ScrambleText, ScrollProgress, BackToTop
+│   ├── contexts/            # LanguageProvider + context object
+│   ├── data/                # resume.ts – all personal content and links
+│   ├── hooks/               # useLanguage, useGsap, useScrollFrame
+│   ├── i18n/                # en.ts / tr.ts translation dictionaries
+│   ├── lib/                 # gsap loader, scroll helpers (Lenis), media-query helpers
 │   ├── types/               # TypeScript type definitions
-│   └── App.tsx              # Main application
-├── public/                  # Static files
+│   └── App.tsx              # Page composition
+├── public/images/           # Optimized WebP profile photos
 └── package.json
 ```
 

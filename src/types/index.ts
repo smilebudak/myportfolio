@@ -28,7 +28,8 @@ export interface ResumeData {
     email: string;
     location: string;
     linkedin: string;
-    x: string;
+    github: string;
+    resumeUrl: string;
     instagram: string;
     phone: string;
     summary: string;

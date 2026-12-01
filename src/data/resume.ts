@@ -7,7 +7,8 @@ export const resumeData: ResumeData = {
     email: "isml-bdk@hotmail.com",
     location: "Huntsville, TX",
     linkedin: "https://www.linkedin.com/in/ismail-budak-30880a201/",
-    x: "",
+    github: "https://github.com/smilebudak",
+    resumeUrl: "https://drive.google.com/file/d/1TiduEde14W5QGp1v8x8IoS6cYah9Ow1L/view?usp=sharing",
     instagram: "https://www.instagram.com/isml_bdk?igsh=cXQzbWlmZ3J1b3Bz&utm_source=qr",
     phone: "+1 936 714 1000",
     summary: "Full-stack developer passionate about building scalable applications and AI-powered solutions. Currently pursuing Computer Science at Sam Houston State University while working on production-grade projects. I specialize in Go, React, and cloud technologies, with hands-on experience in medical imaging research and enterprise platforms."
@@ -43,12 +44,19 @@ export const resumeData: ResumeData = {
   ],
   projects: [
     {
+      title: "Eventy360",
+      description: "Digital invitation and event platform: create an event, share one link, and guests RSVP right in the browser with no app required. Includes guest announcements, pre-event questions with host approval, QR tickets with door check-in, event chat, shared photo albums, and city-based event discovery. Live on the web and the App Store.",
+      tech: ["Next.js", "React", "iOS"],
+      category: "Full Stack",
+      featured: true,
+      link: "https://eventy360.com"
+    },
+    {
       title: "TaskFlow",
       description: "AI-driven task and project management system that converts high-level goals into structured tasks. Built a modular backend in Go with clear separation of concerns and scalable API design. Features JWT-based authentication, role management, and PostgreSQL schemas.",
       tech: ["Go", "PostgreSQL", "REST APIs", "JWT", "Docker"],
       category: "Full Stack",
       featured: true,
-      link: "https://github.com/smilebudak",
       github: "https://github.com/smilebudak"
     },
     {
@@ -57,7 +65,6 @@ export const resumeData: ResumeData = {
       tech: ["Go", "PostgreSQL", "Redis", "AWS S3", "REST APIs"],
       category: "Full Stack",
       featured: true,
-      link: "https://github.com/smilebudak",
       github: "https://github.com/smilebudak"
     },
     {
@@ -75,7 +82,6 @@ export const resumeData: ResumeData = {
       tech: ["Python", "TensorFlow", "EEG", "Deep Learning"],
       category: "AI/ML",
       featured: true,
-      link: "https://github.com/smilebudak/Neurotech",
       github: "https://github.com/smilebudak/Neurotech"
     },
     {
@@ -84,7 +90,6 @@ export const resumeData: ResumeData = {
       tech: ["Python", "PyTorch", "OpenCV", "Medical Imaging"],
       category: "Research",
       featured: false,
-      link: "https://github.com/smilebudak",
       github: "https://github.com/smilebudak"
     }
   ],

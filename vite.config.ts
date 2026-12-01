@@ -13,20 +13,15 @@ export default defineConfig({
       output: {
         manualChunks: {
           // Split large libraries into separate chunks for better caching
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-gsap': ['gsap'],
+          'vendor-react': ['react', 'react-dom', 'react-dom/client'],
+          'vendor-gsap': ['gsap', 'gsap/ScrollTrigger'],
           'vendor-lenis': ['lenis'],
         },
       },
     },
     chunkSizeWarningLimit: 500,
-    minify: 'esbuild',
-    target: 'es2015',
   },
   esbuild: {
     drop: ['console', 'debugger'],
-  },
-  optimizeDeps: {
-    include: ['react', 'react-dom'],
   },
 })

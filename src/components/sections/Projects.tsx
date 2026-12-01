@@ -1,13 +1,32 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect } from 'react';
 import { resumeData } from '../../data/resume';
 import { Github, ExternalLink, ArrowUpRight, Folder, Star } from 'lucide-react';
-import { useLanguage } from '../../contexts/LanguageContext';
+import { useLanguage } from '../../hooks/useLanguage';
+import { useGsap } from '../../hooks/useGsap';
+import { ScrambleText } from '../ui/ScrambleText';
+import { hasFinePointer, prefersReducedMotion } from '../../lib/media';
+
+const RESTING_TRANSFORM = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+
+const GLOW_STYLE = {
+  opacity: 'var(--glow-opacity, 0)',
+  background: 'radial-gradient(600px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.06), transparent 40%)',
+};
+
 const ProjectCard = ({ project }: { project: typeof resumeData.projects[0] }) => {
   const { t } = useLanguage();
   const cardRef = useRef<HTMLDivElement>(null);
-  const [rotation, setRotation] = useState({ x: 0, y: 0 });
-  const [opacity, setOpacity] = useState(0);
-  
+  const glowRef = useRef<HTMLDivElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+  const rectScrollYRef = useRef(0);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const frameRef = useRef<number | null>(null);
+  const tiltEnabledRef = useRef(false);
+
+  useEffect(() => () => {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+  }, []);
+
   const getCategoryLabel = (category: string) => {
     const categoryMap: Record<string, string> = {
       'Full Stack': t('projects.category.fullStack'),
@@ -17,42 +36,69 @@ const ProjectCard = ({ project }: { project: typeof resumeData.projects[0] }) =>
     };
     return categoryMap[category] || category;
   };
+
+  // t() echoes the key back when a translation is missing.
+  const descriptionKey = `projects.${project.title.toLowerCase().replace(/[^a-z0-9]/g, '')}.description`;
+  const translatedDescription = t(descriptionKey);
+  const description = translatedDescription === descriptionKey ? project.description : translatedDescription;
+
+  const applyTilt = () => {
+    frameRef.current = null;
+    const card = cardRef.current;
+    const glow = glowRef.current;
+    const rect = rectRef.current;
+    if (!card || !glow || !rect) return;
+    // The rect is cached on mouseenter; compensate for scrolling while hovering.
+    const top = rect.top - (window.scrollY - rectScrollYRef.current);
+    const rotateX = (pointerRef.current.y - top - rect.height / 2) / 20;
+    const rotateY = (pointerRef.current.x - rect.left - rect.width / 2) / 20;
+    card.style.transform = `perspective(1000px) rotateX(${-rotateX}deg) rotateY(${rotateY}deg)`;
+    glow.style.setProperty('--mx', `${50 - rotateY * 3}%`);
+    glow.style.setProperty('--my', `${50 + rotateX * 3}%`);
+    glow.style.setProperty('--glow-opacity', '1');
+  };
+
+  const handleMouseEnter = () => {
+    tiltEnabledRef.current = hasFinePointer() && !prefersReducedMotion();
+    if (!tiltEnabledRef.current || !cardRef.current) return;
+    rectRef.current = cardRef.current.getBoundingClientRect();
+    rectScrollYRef.current = window.scrollY;
+  };
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
-    const div = cardRef.current;
-    const rect = div.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const rotateX = (mouseY - height / 2) / 20;
-    const rotateY = (mouseX - width / 2) / 20;
-    setRotation({ x: rotateX, y: -rotateY });
-    setOpacity(1);
+    if (!tiltEnabledRef.current) return;
+    pointerRef.current.x = e.clientX;
+    pointerRef.current.y = e.clientY;
+    if (frameRef.current === null) frameRef.current = requestAnimationFrame(applyTilt);
   };
+
   const handleMouseLeave = () => {
-    setRotation({ x: 0, y: 0 });
-    setOpacity(0);
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+    rectRef.current = null;
+    if (!tiltEnabledRef.current) return;
+    cardRef.current?.style.setProperty('transform', RESTING_TRANSFORM);
+    glowRef.current?.style.setProperty('--glow-opacity', '0');
   };
+
   return (
     <div
       ref={cardRef}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="project-card group relative h-full rounded-2xl border border-gray-300 bg-white/80 transition-all duration-200"
-      style={{
-        transform: `perspective(1000px) rotateX(${-rotation.x}deg) rotateY(${-rotation.y}deg)`,
-      }}
+      className="project-card group relative h-full rounded-2xl border border-gray-300 bg-white/80 transition-transform duration-200"
+      style={{ transform: RESTING_TRANSFORM }}
     >
       {/* Gradient Glow Effect on Hover */}
       <div
+        ref={glowRef}
         className="absolute inset-0 pointer-events-none transition-opacity duration-500"
-        style={{
-          opacity,
-          background: `radial-gradient(600px circle at ${50 + rotation.y * 3}% ${50 + rotation.x * 3}%, rgba(255,255,255,0.06), transparent 40%)`
-        }}
+        style={GLOW_STYLE}
       />
-      <div className="relative p-4 sm:p-5 flex flex-col h-full transform-style-3d">
+      <div className="relative p-4 sm:p-5 flex flex-col h-full">
         {/* Top Bar */}
         <div className="flex items-start justify-between mb-3 sm:mb-4">
           <div className="flex items-center gap-2 sm:gap-3">
@@ -62,7 +108,7 @@ const ProjectCard = ({ project }: { project: typeof resumeData.projects[0] }) =>
               <Folder className="w-4 h-4 sm:w-5 sm:h-5 text-gray-900" />
             </div>
             <div className="flex flex-col">
-              <h3 className="text-base sm:text-lg font-bold text-gray-900 group-hover:text-gray-800 transition-all leading-tight">
+              <h3 className="text-base sm:text-lg font-bold text-gray-900 group-hover:text-gray-800 transition-colors leading-tight">
                 {project.title}
               </h3>
               <span
@@ -78,19 +124,19 @@ const ProjectCard = ({ project }: { project: typeof resumeData.projects[0] }) =>
                 href={project.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-1.5 sm:p-2 rounded-full bg-gray-100 hover:bg-white hover:text-black text-gray-700 transition-all border border-gray-300"
+                className="p-1.5 sm:p-2 rounded-full bg-gray-100 hover:bg-white hover:text-black text-gray-700 transition-colors border border-gray-300"
                 title={t('projects.viewSource')}
                 onMouseDown={(e) => e.stopPropagation()}
               >
                 <Github className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </a>
             )}
-            {project.link && project.title === "Lokal Kafe" && (
+            {project.link && (
               <a
                 href={project.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-1.5 sm:p-2 rounded-full bg-gray-100 hover:bg-white hover:text-black text-gray-700 transition-all border border-gray-300"
+                className="p-1.5 sm:p-2 rounded-full bg-gray-100 hover:bg-white hover:text-black text-gray-700 transition-colors border border-gray-300"
                 title={t('projects.liveDemo')}
                 onMouseDown={(e) => e.stopPropagation()}
               >
@@ -101,7 +147,7 @@ const ProjectCard = ({ project }: { project: typeof resumeData.projects[0] }) =>
         </div>
         {/* Description */}
         <p className="text-xs sm:text-sm text-gray-700 leading-relaxed mb-3 sm:mb-4 line-clamp-3 flex-grow">
-          {t(`projects.${project.title.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '')}.description`) || project.description}
+          {description}
         </p>
         <div className="mt-auto pt-3 sm:pt-4 border-t border-gray-300 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           {/* Tech Stack - Minimal Text */}
@@ -130,80 +176,33 @@ const ProjectCard = ({ project }: { project: typeof resumeData.projects[0] }) =>
 export const Projects = () => {
   const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [builtText, setBuiltText] = useState('built');
 
-  const scrambleText = (finalText: string) => {
-    let iterations = 0;
-    const interval = setInterval(() => {
-      setBuiltText(
-        finalText
-          .split("")
-          .map((_letter, index) => {
-            if (index < iterations) {
-              return finalText[index];
-            }
-            return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random() * 26)];
-          })
-          .join("")
-      );
+  useGsap(containerRef, ({ gsap }) => {
+    gsap.from(".project-header", {
+      scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 80%",
+        once: true,
+      },
+      y: 30,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power3.out"
+    });
+    // Only animate Y position, not opacity - prevents cards from staying dim
+    gsap.from(".project-card", {
+      scrollTrigger: {
+        trigger: containerRef.current,
+        start: "top 80%",
+        once: true,
+      },
+      y: 40,
+      duration: 0.6,
+      stagger: 0.1,
+      ease: "power3.out"
+    });
+  });
 
-      if (iterations >= finalText.length) {
-        clearInterval(interval);
-      }
-
-      iterations += 1 / 3;
-    }, 30);
-  };
-
-  useEffect(() => {
-    // Initial scramble
-    const builtText = t('projects.built');
-    setBuiltText(builtText);
-    scrambleText(builtText);
-  }, [t]);
-  useEffect(() => {
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-      if (reduceMotion || coarsePointer) return;
-    }
-    type GsapContext = { revert: () => void };
-    let ctx: GsapContext | null = null;
-    let cancelled = false;
-    (async () => {
-      const gsap = (await import('gsap')).default;
-      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
-      if (cancelled) return;
-      gsap.registerPlugin(ScrollTrigger);
-      ctx = gsap.context(() => {
-        gsap.from(".project-header", {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 80%",
-          },
-          y: 30,
-          opacity: 0,
-          duration: 0.8,
-          ease: "power3.out"
-        });
-        // Only animate Y position, not opacity - prevents cards from staying dim
-        gsap.from(".project-card", {
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 80%",
-          },
-          y: 40,
-          duration: 0.6,
-          stagger: 0.1,
-          ease: "power3.out"
-        });
-      }, containerRef);
-    })();
-    return () => {
-      cancelled = true;
-      ctx?.revert();
-    };
-  }, []);
   return (
     <section id="projects" ref={containerRef} className="relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
@@ -215,22 +214,20 @@ export const Projects = () => {
             </p>
             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-4 sm:mb-6">
               {t('projects.heading')}{' '}
-              <span 
+              <ScrambleText
+                text={t('projects.built')}
                 className="text-gray-900 min-w-[5ch] inline-block cursor-default"
-                onMouseEnter={() => scrambleText(t('projects.built'))}
-              >
-                {builtText}
-              </span>
+              />
             </h2>
             <p className="text-base sm:text-lg lg:text-xl text-gray-700 leading-relaxed">
               {t('projects.description')}
             </p>
           </div>
           <a
-            href="https://github.com/smilebudak"
+            href={resumeData.personal.github}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white hover:bg-gray-200 text-black transition-all font-medium text-sm sm:text-base"
+            className="group flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white hover:bg-gray-200 text-black transition-colors font-medium text-sm sm:text-base"
           >
             <span>{t('projects.viewProfile')}</span>
             <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
@@ -248,7 +245,7 @@ export const Projects = () => {
             {t('projects.moreOnGitHub')}
           </p>
           <a
-            href="https://github.com/smilebudak?tab=repositories"
+            href={`${resumeData.personal.github}?tab=repositories`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 sm:gap-3 px-6 sm:px-8 py-3 sm:py-4 rounded-full border border-gray-400 text-gray-900 hover:bg-gray-300 transition-colors font-medium text-sm sm:text-base"
