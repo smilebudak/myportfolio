@@ -8,7 +8,7 @@ export const resumeData: ResumeData = {
     location: "Huntsville, TX",
     linkedin: "https://www.linkedin.com/in/ismail-budak-30880a201/",
     github: "https://github.com/smilebudak",
-    resumeUrl: "https://drive.google.com/file/d/1TiduEde14W5QGp1v8x8IoS6cYah9Ow1L/view?usp=sharing",
+    resumeUrl: "https://drive.google.com/file/d/1TxVbpUW2IW_pkraM5cu1no2EiryCVIUy/view?usp=sharing",
     instagram: "https://www.instagram.com/isml_bdk?igsh=cXQzbWlmZ3J1b3Bz&utm_source=qr",
     phone: "+1 936 714 1000",
     summary: "Full-stack developer passionate about building scalable applications and AI-powered solutions. Currently pursuing Computer Science at Sam Houston State University while working on production-grade projects. I specialize in Go, React, and cloud technologies, with hands-on experience in medical imaging research and enterprise platforms."
@@ -20,6 +20,15 @@ export const resumeData: ResumeData = {
     gpa: "3.24"
   },
   experience: [
+    {
+      role: "Research Assistant - Automated Materials Inspection",
+      company: "",
+      period: "July 2026 - Present",
+      description: [
+        "Developing an image-processing and machine learning pipeline for automated quality control of materials using scanning electron microscope (SEM) images.",
+        "Segmenting images into regions with different microstructures, classifying each region, and flagging unusual or defective areas to reduce the need for manual inspection."
+      ]
+    },
     {
       role: "Co-Founder & Lead Software Engineer",
       company: "Lokal Kafe",
@@ -46,7 +55,7 @@ export const resumeData: ResumeData = {
     {
       title: "Eventy360",
       description: "Digital invitation and event platform: create an event, share one link, and guests RSVP right in the browser with no app required. Includes guest announcements, pre-event questions with host approval, QR tickets with door check-in, event chat, shared photo albums, and city-based event discovery. Live on the web and the App Store.",
-      tech: ["Next.js", "React", "iOS"],
+      tech: ["Go", "Flutter", "Next.js"],
       category: "Full Stack",
       featured: true,
       link: "https://eventy360.com"

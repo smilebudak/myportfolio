@@ -115,26 +115,33 @@ export const Experience = () => {
                         </div>
                         <div>
                           <p className="font-medium text-xs sm:text-sm text-gray-900">{exp.role}</p>
-                          <p className="text-[10px] sm:text-xs text-gray-600">{exp.company}</p>
+                          {exp.company && <p className="text-[10px] sm:text-xs text-gray-600">{exp.company}</p>}
                         </div>
                       </div>
                     </div>
 
                     {/* Status Badge */}
-                    <span className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-gray-800 text-white text-[10px] sm:text-xs font-medium">
-                      <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-white animate-pulse motion-reduce:animate-none" />
-                      {t('experience.currentPosition')}
-                    </span>
+                    {exp.period.endsWith('Present') && (
+                      <span className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-gray-800 text-white text-[10px] sm:text-xs font-medium">
+                        <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-white animate-pulse motion-reduce:animate-none" />
+                        {t('experience.currentPosition')}
+                      </span>
+                    )}
 
                     {/* Description */}
                     <div>
                       <p className="text-[10px] sm:text-xs text-gray-700 uppercase tracking-wider mb-1.5 sm:mb-2">{t('experience.responsibilities')}</p>
                       <ul className="space-y-1.5 sm:space-y-2">
-                        {exp.description.map((item, i) => (
-                          <li key={i} className="text-xs sm:text-sm text-gray-800 leading-relaxed">
-                            {t(`experience.description.${exp.role.toLowerCase().replace(/[^a-z0-9]/g, '')}.${i}`) || item}
-                          </li>
-                        ))}
+                        {exp.description.map((item, i) => {
+                          // t() echoes the key back when a translation is missing.
+                          const key = `experience.description.${exp.role.toLowerCase().replace(/[^a-z0-9]/g, '')}.${i}`;
+                          const text = t(key);
+                          return (
+                            <li key={i} className="text-xs sm:text-sm text-gray-800 leading-relaxed">
+                              {text === key ? item : text}
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
                   </div>

@@ -83,7 +83,7 @@ export const Hero = () => {
             <p className="hero-reveal [--hero-y:40px] [animation-delay:600ms] text-base sm:text-lg md:text-xl lg:text-2xl text-gray-700 max-w-2xl mb-8 sm:mb-12 leading-relaxed">
               CS @ <span className="text-gray-900 font-medium">Sam Houston State</span> · Building
               <span className="text-gray-900"> Scalable Apps</span> · Research in
-              <span className="text-gray-800"> Medical Imaging AI</span>
+              <span className="text-gray-800"> Medical & Industrial Imaging AI</span>
             </p>
 
             {/* CTA Buttons */}

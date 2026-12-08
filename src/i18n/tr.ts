@@ -73,6 +73,8 @@ export const tr: Record<TranslationKey, string> = {
   'experience.description': 'En son teknoloji araştırma ve geliştirme yolculuğum.',
   'experience.position': 'Pozisyon',
   'experience.responsibilities': 'Sorumluluklar',
+  'experience.description.researchassistantautomatedmaterialsinspection.0': 'Taramalı elektron mikroskobu (SEM) görüntüleriyle malzemelerin otomatik kalite kontrolü için bir görüntü işleme ve makine öğrenmesi hattı geliştiriyorum.',
+  'experience.description.researchassistantautomatedmaterialsinspection.1': 'Görüntüleri farklı mikroyapılara sahip bölgelere ayırıyor, her bölgeyi sınıflandırıyor ve olağandışı ya da kusurlu alanları işaretleyerek manuel inceleme ihtiyacını azaltıyorum.',
   'experience.description.cofounderleadsoftwareengineer.0': '70+ kafe ve 1000+ kullanıcıya hizmet veren üretim seviyesinde bir mobil sadakat platformunu kurduk ve yönetiyorum.',
   'experience.description.cofounderleadsoftwareengineer.1': 'Kullanıcılar, kafeler ve kampanyalar için backend servislerini tasarlıyorum ve sürdürüyorum.',
   'experience.description.cofounderleadsoftwareengineer.2': 'Flutter tabanlı mobil uygulama ve kafe yönetim panelinin geliştirilmesine öncülük ediyorum.',

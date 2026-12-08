@@ -71,6 +71,8 @@ export const en = {
   'experience.description': 'My journey through cutting-edge research and development.',
   'experience.position': 'Position',
   'experience.responsibilities': 'Responsibilities',
+  'experience.description.researchassistantautomatedmaterialsinspection.0': 'Developing an image-processing and machine learning pipeline for automated quality control of materials using scanning electron microscope (SEM) images.',
+  'experience.description.researchassistantautomatedmaterialsinspection.1': 'Segmenting images into regions with different microstructures, classifying each region, and flagging unusual or defective areas to reduce the need for manual inspection.',
   'experience.description.cofounderleadsoftwareengineer.0': 'Cofound and lead a production mobile loyalty platform serving 70+ cafés and 1000+ users.',
   'experience.description.cofounderleadsoftwareengineer.1': 'Architect and maintain backend services for users, cafés, and campaigns.',
   'experience.description.cofounderleadsoftwareengineer.2': 'Lead development of a Flutter-based mobile app and café management panel.',
